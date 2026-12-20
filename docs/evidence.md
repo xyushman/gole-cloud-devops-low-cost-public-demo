@@ -216,8 +216,30 @@ All cost figures are **calculated** from list prices × assumed quantities; see
 
 - Let's Encrypt issuance and renewal against a real domain (only the placeholder
   certificate path was exercised).
-- The GitHub Actions `build` push to GHCR and the `deploy` SSH job against a real EC2
-  host. The scripts they call (`deploy.sh`, `rollback.sh`) were exercised locally.
+- The `deploy` SSH job against a real EC2 host (the GHCR `build` push did run in CI — see §9).
 - Uptime Kuma monitor creation and alert delivery (the container starts; the monitor is
   a 3-click setup in its UI, documented in [uptime.md](uptime.md)).
 - Memory and CPU on a t4g.small (measured only on Docker Desktop on Windows 11).
+
+## 9. CI on GitHub-hosted runners
+
+Run [50655257394](https://github.com/xyushman/gole-cloud-devops-low-cost-public-demo/actions/runs/50655257394), push of `6f48819`, 20 Dec 2026:
+
+| Job | Time | Result |
+|---|---|---|
+| `test` | 2m4s | unit tests 11/11, compose config, `nginx -t` (dev + prod), dev stack + rate limit (20 × 200 / 20 × 429, first 429 at request 21), production compose smoke **PASS**, rollback drill **PASS** |
+| `build` | 34s | pushed `ghcr.io/xyushman/gole-converter-api:sha-6f48819` |
+| `deploy` | — | skipped (`DEPLOY_ENABLED` not set, no EC2 host) |
+| `rollback` | — | skipped (manual only) |
+
+The `test-results` artifact holds the CI copies of `rate-limit-test.json`,
+`prod-local-test.json` (verdict PASS, 127 MiB total idle on the runner) and
+`rollback-drill.json` (good deploy 7 s, bad deploy auto-rolled back in 23 s, manual
+rollback 6 s, verdict PASS). Anonymous
+`https://ghcr.io/v2/xyushman/gole-converter-api/tags/list` returns `sha-6f48819`, so the
+package is public and the host needs no registry login.
+
+The first run (50655033795) failed at the rollback drill with
+`scripts/deploy.sh: Permission denied`. The scripts had been committed from Windows
+without the executable bit; fixed in `6f48819` (`git update-index --chmod=+x`). The
+drill executes the real scripts directly, so CI now checks the bit on every push.

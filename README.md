@@ -189,7 +189,7 @@ Measured locally on 20 December 2026 (Docker Desktop 29.10.1, Linux containers, 
 | Rollback drill: good deploy / bad deploy / manual rollback | 7 s / 26 s (auto-rollback, exit 1) / **7 s** — limit 300 s | measured |
 | API image size on disk | 243 MB (amd64) | measured |
 | Monthly cost | **≈ ₹1,656 incl. 18% GST** — cap ₹3,000, headroom ₹1,344 (44.8%) | calculated from list prices fetched 20 Dec 2026 |
-| CI workflow | `test` (tests, configs, dev stack, prod smoke, rollback drill) + `build` to GHCR on main; `deploy` gated on `DEPLOY_ENABLED` | runs on push |
+| CI on GitHub-hosted runners | run 50655257394: `test` 2m4s (all checks incl. prod smoke + rollback drill), `build` 34s → `ghcr.io/xyushman/gole-converter-api:sha-6f48819`; `deploy` skipped (no host yet) | measured (Actions run, 20 Dec 2026) |
 | Let's Encrypt issuance, EC2 deploy, Uptime Kuma alerts | scripted, **not run** — no AWS account, domain or SMTP credentials were used | not run |
 
 ### Cost at a glance (estimate — see [`docs/cost.md`](docs/cost.md))
