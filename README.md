@@ -234,7 +234,8 @@ measured AWS bill.
 
 This repository's own code and text are released under the [MIT licence](LICENSE). That
 licence does not cover the Gole Number System, the Gole fonts or the Gole symbol artwork,
-which are governed by the [Gole Number System Community Licence v1.0](https://www.esetu.in/gole-number-system/licence).
+which are governed by the [Gole Number System Community Licence v1.0](https://www.esetu.in/gole-number-system/licence)
+— see [`NOTICE.md`](NOTICE.md) for the full scope and attribution.
 Gole Number System™ by eSetu Solutions Pvt. Ltd. - https://esetu.in
 
 No passwords, API keys or tokens are in this repository; `.env.example` holds only
