@@ -1,0 +1,10 @@
+# A deliberately broken release, used only by scripts/rollback-drill.sh.
+# Same application, but /health answers 503 so the container healthcheck fails
+# — the "deployed, but not healthy" case the rollback has to fix.
+ARG BASE=localhost:5055/gole-converter-api:drill-good
+FROM ${BASE}
+USER root
+RUN sed -i 's|sendJson(res, 200, {|sendJson(res, 503, {|' /app/server.mjs \
+ && sed -i 's|status: "ok"|status: "broken"|' /app/server.mjs \
+ && grep -q 'status: "broken"' /app/server.mjs
+USER node

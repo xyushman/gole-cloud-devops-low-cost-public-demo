@@ -1,0 +1,26 @@
+# secrets and local state
+.env
+.env.*
+!.env.example
+
+# server-side state written by deploy.sh / rollback.sh
+.current-tag
+.previous-tag
+
+# node
+node_modules/
+npm-debug.log
+
+# local results (the CI run's rate-limit-test.json is uploaded as an artifact)
+results/*.local.json
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

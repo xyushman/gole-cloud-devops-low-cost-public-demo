@@ -1,0 +1,53 @@
+{
+  "ranAt": "2026-12-20T17:00:49.770Z",
+  "stack": "docker-compose.prod.yml (api, nginx, certbot, uptime-kuma) with a self-signed placeholder certificate for localhost",
+  "checks": {
+    "httpRedirect": {
+      "ok": true,
+      "code": 301,
+      "location": "https://localhost/health"
+    },
+    "httpsHealth": {
+      "ok": true,
+      "code": 200,
+      "bodyStatusOk": true
+    },
+    "conversion": {
+      "ok": true,
+      "gole": "123456",
+      "pairs": [
+        "12",
+        "34",
+        "56"
+      ],
+      "count": 3
+    },
+    "bodyLimit413": {
+      "ok": true,
+      "status": 413,
+      "requestBytes": 9000
+    },
+    "rateLimit": {
+      "ok": true,
+      "requests": 40,
+      "statuses": {
+        "200": 20,
+        "429": 20,
+        "other": 0
+      },
+      "first429AtRequest": 21,
+      "health": {
+        "requests": 25,
+        "status200": 25
+      }
+    }
+  },
+  "memoryMiB": {
+    "nginx": 18.6,
+    "uptime-kuma": 103.1,
+    "certbot": 3.4,
+    "api": 14.3,
+    "total": 139.4
+  },
+  "verdict": "PASS"
+}

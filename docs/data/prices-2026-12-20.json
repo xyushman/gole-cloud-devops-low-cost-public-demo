@@ -1,0 +1,126 @@
+{
+  "fetchedAt": "2026-12-20T17:03:13.974Z",
+  "sources": {
+    "ec2": {
+      "url": "https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/Asia%20Pacific%20(Mumbai)/Linux/index.json",
+      "publication": "2026-12-19T00:55:51Z"
+    },
+    "ebs": {
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/ap-south-1/index.json",
+      "publication": "2026-12-19T00:55:51Z"
+    },
+    "vpc": {
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/ap-south-1/index.json",
+      "publication": "2026-12-14T17:14:13Z"
+    },
+    "dataTransfer": {
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/ap-south-1/index.json",
+      "publication": "2026-12-16T20:12:15Z"
+    },
+    "domain": {
+      "url": "https://api.porkbun.com/api/json/v3/pricing/get",
+      "note": "public pricing endpoint, POST {}"
+    },
+    "fx": {
+      "url": "https://api.frankfurter.app/latest?from=USD&to=INR",
+      "provider": "Frankfurter (ECB reference rates)",
+      "date": "2026-12-18"
+    }
+  },
+  "prices": {
+    "ec2OnDemandLinuxMumbai": {
+      "t3.micro": {
+        "pricePerHourUsd": 0.0112,
+        "vcpu": 2,
+        "memoryGiB": 1,
+        "location": "Asia Pacific (Mumbai)",
+        "unit": "Hrs"
+      },
+      "t4g.micro": {
+        "pricePerHourUsd": 0.0056,
+        "vcpu": 2,
+        "memoryGiB": 1,
+        "location": "Asia Pacific (Mumbai)",
+        "unit": "Hrs"
+      },
+      "t4g.medium": {
+        "pricePerHourUsd": 0.0224,
+        "vcpu": 2,
+        "memoryGiB": 4,
+        "location": "Asia Pacific (Mumbai)",
+        "unit": "Hrs"
+      },
+      "t4g.small": {
+        "pricePerHourUsd": 0.0112,
+        "vcpu": 2,
+        "memoryGiB": 2,
+        "location": "Asia Pacific (Mumbai)",
+        "unit": "Hrs"
+      },
+      "t3.small": {
+        "pricePerHourUsd": 0.0224,
+        "vcpu": 2,
+        "memoryGiB": 2,
+        "location": "Asia Pacific (Mumbai)",
+        "unit": "Hrs"
+      }
+    },
+    "ebs": {
+      "gp3UsdPerGbMonth": 0.0912,
+      "snapshotUsdPerGbMonth": 0.05,
+      "descriptions": {
+        "gp3": "$0.0912 per GB-month of General Purpose (gp3) provisioned storage - Asia Pacific (Mumbai)",
+        "snapshot": "$0.05 per GB-Month of snapshot data stored - Asia Pacific (Mumbai)"
+      }
+    },
+    "publicIpv4": {
+      "pricePerHourUsd": 0.005,
+      "unit": "Hrs",
+      "description": "$0.005 per In-use public IPv4 address per hour"
+    },
+    "dataTransferOut": [
+      {
+        "usagetype": "APS3-DataTransfer-Out-Bytes",
+        "fromGb": 0,
+        "toGb": 10240,
+        "pricePerGbUsd": 0.1093,
+        "description": "$0.1093 per GB - first 10 TB / month data transfer out beyond the global free tier"
+      },
+      {
+        "usagetype": "APS3-DataTransfer-Out-Bytes",
+        "fromGb": 10240,
+        "toGb": 51200,
+        "pricePerGbUsd": 0.085,
+        "description": "$0.085 per GB - next 40 TB / month data transfer out"
+      },
+      {
+        "usagetype": "APS3-DataTransfer-Out-Bytes",
+        "fromGb": 51200,
+        "toGb": 153600,
+        "pricePerGbUsd": 0.082,
+        "description": "$0.082 per GB - next 100 TB / month data transfer out"
+      },
+      {
+        "usagetype": "APS3-DataTransfer-Out-Bytes",
+        "fromGb": 153600,
+        "toGb": null,
+        "pricePerGbUsd": 0.08,
+        "description": "$0.080 per GB - greater than 150 TB / month data transfer out"
+      },
+      {
+        "usagetype": "Global-DataTransfer-Out-Bytes",
+        "fromGb": 0,
+        "toGb": 100,
+        "pricePerGbUsd": 0,
+        "description": "$0 for 100GB of data transfer out to the internet, aggregated globally, each month"
+      }
+    ],
+    "domain": {
+      "tld": ".in",
+      "registrar": "Porkbun",
+      "registrationUsdPerYear": 7.83,
+      "renewalUsdPerYear": 7.83
+    },
+    "usdToInr": 92.31
+  }
+}

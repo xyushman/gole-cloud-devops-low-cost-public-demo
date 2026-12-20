@@ -1,0 +1,13 @@
+{
+  "ranAt": "2026-12-20T16:36:32Z",
+  "registry": "localhost:5055/gole-converter-api",
+  "deployGoodSeconds": 7,
+  "badDeploySeconds": 26,
+  "badDeployExitCode": 1,
+  "autoRollbackTo": "drill-good",
+  "healthBeforeManualRollback": 503,
+  "manualRollbackSeconds": 7,
+  "manualRollbackTo": "drill-good",
+  "manualRollbackLimitSeconds": 300,
+  "verdict": "PASS"
+}

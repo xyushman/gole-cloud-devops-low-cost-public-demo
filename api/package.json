@@ -1,0 +1,18 @@
+{
+  "name": "gole-converter-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Public Gole converter API — a stub demo service on one EC2 instance. Conversion is @gole-number-system/gole-core.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@gole-number-system/gole-core": "1.0.0"
+  }
+}

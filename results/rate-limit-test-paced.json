@@ -1,0 +1,22 @@
+{
+  "testedAt": "2026-12-20T16:33:34.082Z",
+  "base": "http://localhost:8080",
+  "path": "/api/v1/to-gole?value=123456",
+  "requests": 20,
+  "gapMs": 1000,
+  "paced": true,
+  "statuses": {
+    "200": 20,
+    "429": 0,
+    "other": 0
+  },
+  "first429AtRequest": null,
+  "last200AtRequest": 20,
+  "sample429": null,
+  "otherStatuses": [],
+  "health": {
+    "requests": 25,
+    "status200": 25
+  },
+  "verdict": "PASS: paced at or below the limit, every API request answered 200; /health was not limited"
+}

@@ -1,0 +1,257 @@
+name: ci-cd
+
+# test    : unit tests, compose config, nginx config, then the real dev stack
+#           (docker compose up) and a rate-limit test through nginx; the
+#           production compose stack with a placeholder certificate; the rollback
+#           drill (real deploy.sh / rollback.sh against a local registry).
+# build   : on main only — build api/Dockerfile and push to GHCR as sha-<7>.
+# deploy  : on main only, and only when repository variable DEPLOY_ENABLED is
+#           "true" (set it once the EC2 host exists) — ssh to the EC2 host,
+#           scripts/deploy.sh <tag>, smoke test over TLS; on failure,
+#           scripts/rollback.sh on the host.
+# rollback: manual (Actions -> ci-cd -> Run workflow, fill rollback_tag) — ssh
+#           to the host and run scripts/rollback.sh <tag>, then smoke test.
+#
+# Secrets (Settings -> Environments -> production, or repository secrets):
+#   DEPLOY_HOST      public IP or DNS name of the EC2 instance
+#   DEPLOY_USER      deploy
+#   DEPLOY_SSH_KEY   private key of the deploy user (ed25519)
+#   DEPLOY_HOST_KEY  output of: ssh-keyscan -t ed25519 <host>
+# Variables: DEPLOY_ENABLED=true, DOMAIN   e.g. gole-api.example.com
+# GITHUB_TOKEN is the automatic token; packages: write lets it push to GHCR.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      rollback_tag:
+        description: "Image tag to roll back to (e.g. sha-1a2b3c4). Leave empty for a normal run."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.14.0"
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: API unit tests (node:test, real gole-core)
+        working-directory: api
+        run: |
+          npm ci --ignore-scripts
+          npm test
+
+      - name: Compose files are valid
+        run: |
+          cp .env.example .env
+          docker compose config -q
+          docker compose -f docker-compose.prod.yml config -q
+          rm .env
+
+      - name: nginx configs are valid (dev, and prod template rendered)
+        run: |
+          docker run --rm --add-host api:127.0.0.1 \
+            -v "$PWD/nginx/dev/default.conf:/etc/nginx/conf.d/default.conf:ro" \
+            nginx:1.31.11-alpine nginx -t
+          mkdir -p /tmp/nginx-prod/live/example.com
+          sed 's/\${DOMAIN}/example.com/g' nginx/templates/default.conf.template > /tmp/nginx-prod/default.conf
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
+            -keyout /tmp/nginx-prod/live/example.com/privkey.pem \
+            -out /tmp/nginx-prod/live/example.com/fullchain.pem -subj '/CN=localhost' 2>/dev/null
+          docker run --rm --add-host api:127.0.0.1 \
+            -v /tmp/nginx-prod/default.conf:/etc/nginx/conf.d/default.conf:ro \
+            -v /tmp/nginx-prod/live:/etc/letsencrypt/live:ro \
+            nginx:1.31.11-alpine nginx -t
+
+      - name: "Dev stack: compose up, health, API through nginx, rate limit"
+        run: |
+          docker compose up --build -d
+          node scripts/wait-for.mjs http://localhost:8080/health 60
+          curl -fsS "http://localhost:8080/api/v1/to-gole?value=123456" | tee /tmp/to-gole.json
+          node -e "const r=require('/tmp/to-gole.json'); if(r.gole!=='123456'||r.count!==3) process.exit(1); console.log('conversion ok')"
+          mkdir -p results
+          node scripts/rate-limit-test.mjs --base http://localhost:8080 --n 40 --json results/rate-limit-test.json
+          docker compose ps
+
+      - name: Dev stack logs (always)
+        if: always()
+        run: docker compose logs --no-color --tail 80
+
+      - name: Tear down dev stack
+        if: always()
+        run: docker compose down -v
+
+      # The production compose file, exercised locally: self-signed placeholder
+      # certificate for localhost, HTTP->HTTPS redirect, /health over TLS, a
+      # conversion, the 8 KB body limit, the rate limit over TLS, memory use.
+      - name: Production compose smoke test (placeholder certificate, localhost)
+        run: bash scripts/smoke-prod-local.sh
+
+      # The real scripts/deploy.sh and scripts/rollback.sh against a local
+      # registry: a good tag, a deliberately broken tag (healthcheck 503, must
+      # auto-roll-back), then a timed manual rollback.
+      - name: Rollback drill (deploy.sh / rollback.sh against a local registry)
+        run: bash scripts/rollback-drill.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-results
+          path: |
+            results/rate-limit-test.json
+            results/prod-local-test.json
+            results/rollback-drill.json
+          if-no-files-found: warn
+
+  build:
+    name: build and push image
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: meta
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./api
+          push: true
+          tags: ghcr.io/xyushman/gole-converter-api:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: deploy to EC2
+    needs: build
+    # Off by default: the deploy path turns on when the EC2 host exists and
+    # the repository variable DEPLOY_ENABLED is set to "true".
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DOMAIN: ${{ vars.DOMAIN }}
+    steps:
+      - name: Configure SSH (pinned host key, deploy key)
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          if [ -n "$DEPLOY_HOST_KEY" ]; then
+            printf '%s\n' "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -t ed25519 -H "$DEPLOY_HOST" > ~/.ssh/known_hosts
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy ${{ needs.build.outputs.tag }}
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+            "$DEPLOY_USER@$DEPLOY_HOST" "cd /opt/gole-api && ./scripts/deploy.sh '$TAG'"
+
+      - name: Smoke test over TLS
+        run: |
+          for i in 1 2 3 4 5 6; do curl -fsS "https://$DOMAIN/health" >/dev/null 2>&1 && break || sleep 5; done
+          curl -fsS "https://$DOMAIN/health" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);if(j.status!=='ok')process.exit(1);console.log('health ok',j.version,'core',j.core)})"
+          curl -fsS "https://$DOMAIN/api/v1/to-gole?value=123456" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);if(j.gole!=='123456'||j.count!==3)process.exit(1);console.log('conversion ok',j.gole,j.pairs.join('|'))})"
+          echo "smoke test passed for $TAG"
+
+      - name: Roll back on failure
+        if: failure()
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+            "$DEPLOY_USER@$DEPLOY_HOST" "cd /opt/gole-api && ./scripts/rollback.sh" || true
+          echo "::error::deploy or smoke test failed; rollback.sh was run on the host"
+          exit 1
+
+  rollback:
+    name: rollback to a tag (manual)
+    # Actions -> ci-cd -> Run workflow -> rollback_tag. Nothing else runs:
+    # test runs, build and deploy are skipped, this job ssh's to the host and
+    # runs scripts/rollback.sh <tag>, then the same TLS smoke test.
+    if: github.event_name == 'workflow_dispatch' && inputs.rollback_tag != '' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      TARGET_TAG: ${{ inputs.rollback_tag }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DOMAIN: ${{ vars.DOMAIN }}
+    steps:
+      - name: Configure SSH (pinned host key, deploy key)
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          if [ -n "$DEPLOY_HOST_KEY" ]; then
+            printf '%s\n' "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -t ed25519 -H "$DEPLOY_HOST" > ~/.ssh/known_hosts
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Roll back to ${{ inputs.rollback_tag }}
+        run: |
+          case "$TARGET_TAG" in
+            sha-[0-9a-f]*) ;;
+            *) echo "::error::rollback_tag must look like sha-1a2b3c4 (got '$TARGET_TAG')"; exit 1 ;;
+          esac
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+            "$DEPLOY_USER@$DEPLOY_HOST" "cd /opt/gole-api && ./scripts/rollback.sh '$TARGET_TAG'"
+
+      - name: Smoke test over TLS
+        run: |
+          for i in 1 2 3 4 5 6; do curl -fsS "https://$DOMAIN/health" >/dev/null 2>&1 && break || sleep 5; done
+          curl -fsS "https://$DOMAIN/health" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);if(j.status!=='ok')process.exit(1);console.log('health ok',j.version,'core',j.core)})"
+          echo "rollback to $TARGET_TAG passed the smoke test"

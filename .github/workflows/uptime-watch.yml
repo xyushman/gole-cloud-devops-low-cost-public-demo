@@ -1,0 +1,40 @@
+name: uptime-watch
+
+# Off-box dead-man's switch for the public API.
+#
+# Uptime Kuma (on the EC2 instance) does the 60-second checks and sends the
+# alerts. If the instance itself is down, Uptime Kuma is down with it — this
+# scheduled workflow runs on GitHub's infrastructure and fails when
+# https://$DOMAIN/health is not answering, which sends GitHub's failure email
+# to the repository owner.
+#
+# Enable it by setting the repository variable DOMAIN (e.g. gole-api.example.com).
+# Without that variable the job is skipped, so the workflow stays green.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    name: external health check
+    if: vars.DOMAIN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET https://${{ vars.DOMAIN }}/health
+        run: |
+          for attempt in 1 2 3; do
+            if curl -fsS --max-time 10 "https://${{ vars.DOMAIN }}/health" -o /tmp/health.json; then
+              cat /tmp/health.json
+              grep -q '"status": *"ok"' /tmp/health.json && echo "health ok" && exit 0
+            fi
+            echo "attempt $attempt failed; retrying in 20s"
+            sleep 20
+          done
+          echo "::error::https://${{ vars.DOMAIN }}/health did not answer with status ok (3 attempts)"
+          exit 1

@@ -1,0 +1,27 @@
+{
+  "testedAt": "2026-12-20T16:32:33.604Z",
+  "base": "http://localhost:8080",
+  "path": "/api/v1/to-gole?value=123456",
+  "requests": 40,
+  "gapMs": 0,
+  "paced": false,
+  "statuses": {
+    "200": 21,
+    "429": 19,
+    "other": 0
+  },
+  "first429AtRequest": 22,
+  "last200AtRequest": 21,
+  "sample429": {
+    "n": 22,
+    "status": 429,
+    "ms": 1.8,
+    "retryAfter": null
+  },
+  "otherStatuses": [],
+  "health": {
+    "requests": 25,
+    "status200": 25
+  },
+  "verdict": "PASS: per-IP limit answered 429 after the burst; /health was not limited"
+}

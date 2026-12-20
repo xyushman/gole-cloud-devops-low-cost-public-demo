@@ -1,0 +1,12 @@
+# Keep LF everywhere so the shell scripts run on Linux and in CI even when the
+# repository is checked out on Windows.
+* text=auto eol=lf
+
+*.png binary
+*.pdf binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary

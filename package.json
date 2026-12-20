@@ -1,0 +1,21 @@
+{
+  "name": "gole-cloud-devops-low-cost-public-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Low-cost public demo infrastructure for the Gole converter API: one EC2 instance, Docker, nginx, TLS, rate limiting, CI/CD, monitoring, rollback.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "test": "npm --prefix api test",
+    "dev:up": "docker compose up --build -d",
+    "dev:down": "docker compose down",
+    "smoke:prod": "bash scripts/smoke-prod-local.sh",
+    "drill": "bash scripts/rollback-drill.sh",
+    "prices": "node scripts/fetch-prices.mjs",
+    "cost": "node scripts/cost-model.mjs",
+    "diagram": "bash scripts/render-diagram.sh"
+  }
+}

@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1050" viewBox="0 0 1680 1050" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2b3a4f"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f5fb0"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e7b3c"/>
+    </marker>
+    <marker id="arrowGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7785"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1680" height="1050" fill="#f6f8fb"/>
+
+  <!-- title -->
+  <text x="34" y="42" font-size="25" font-weight="700" fill="#16202b">Gole converter API — low-cost public demo on one EC2 instance</text>
+  <text x="34" y="66" font-size="12.5" fill="#4a5868">Region ap-south-1 (Mumbai) · t4g.small · estimate ₹1,656/month incl. 18% GST (cap ₹3,000) · local Docker stack measured; AWS deployment is a bonus and was not performed</text>
+
+  <!-- ===================== EC2 instance ===================== -->
+  <rect x="348" y="96" width="892" height="700" rx="14" fill="#eaf1fc" stroke="#2f5fb3" stroke-width="2"/>
+  <text x="366" y="122" font-size="15" font-weight="700" fill="#1a3a6b">AWS EC2 · t4g.small (2 vCPU, 2 GiB, ARM64) · Ubuntu 24.04 · ap-south-1 · 1 public IPv4</text>
+  <text x="366" y="141" font-size="11.5" fill="#2b4a75">Security group: ingress 443 + 80 from 0.0.0.0/0 · 22 from admin IP/32 · egress 80, 443, 53 only</text>
+
+  <!-- docker compose area -->
+  <rect x="366" y="154" width="856" height="626" rx="10" fill="#ffffff" stroke="#8aa4c8" stroke-width="1.3"/>
+  <text x="380" y="174" font-size="12" font-weight="700" fill="#2b4a75">docker compose (docker-compose.prod.yml) — 4 containers on one private network</text>
+
+  <!-- nginx -->
+  <rect x="386" y="188" width="816" height="150" rx="9" fill="#fff5e6" stroke="#c77700" stroke-width="1.6"/>
+  <text x="402" y="211" font-size="14" font-weight="700" fill="#7a4700">nginx 1.31.11-alpine — reverse proxy · ports 80 and 443 (the only public ports)</text>
+  <text x="402" y="233" font-size="11.8" fill="#3a2a10">TLS 1.2 / 1.3 · Let's Encrypt certificate · HSTS max-age 31536000 · HTTP → HTTPS 301</text>
+  <text x="402" y="253" font-size="11.8" fill="#3a2a10">limit_req zone=api_per_ip 30 req/min, burst 20, nodelay → 429 · limit_conn 10 → 429</text>
+  <text x="402" y="273" font-size="11.8" fill="#3a2a10">client_max_body_size 8k → 413 · client_body_timeout 10 s · /health is not rate-limited</text>
+  <text x="402" y="297" font-size="11.2" font-weight="600" fill="#7a4700">measured (local, Docker Desktop): 40-request burst → 21 × 200 then 19 × 429 · /health 25/25 × 200 · 9 KB body → 413</text>
+  <text x="402" y="317" font-size="11.2" fill="#5a4520">X-Forwarded-For overwritten with $remote_addr (no spoofing) · server_tokens off · upstream keepalive 8</text>
+
+  <!-- api -->
+  <rect x="386" y="368" width="404" height="176" rx="9" fill="#e9f7ed" stroke="#1e7b3c" stroke-width="1.6"/>
+  <text x="402" y="391" font-size="14" font-weight="700" fill="#135426">api — node:22.24.0-alpine · USER node (non-root)</text>
+  <text x="402" y="413" font-size="11.8" fill="#173a22">node:http (no framework) · @gole-number-system/gole-core 1.0.0</text>
+  <text x="402" y="433" font-size="11.8" fill="#173a22">GET /health · GET /api/v1/to-gole?value= · GET /api/v1/from-gole?gole=</text>
+  <text x="402" y="453" font-size="11.8" fill="#173a22">POST /api/v1/convert {"value": …} · JSON errors with a code</text>
+  <text x="402" y="473" font-size="11.8" fill="#173a22">limits: ≤64 chars, ≤40 integer digits, ≤20 fraction digits, 8 KB body</text>
+  <text x="402" y="493" font-size="11.8" fill="#173a22">internal :8080 — never published on the host · Docker healthcheck 30 s</text>
+  <text x="402" y="517" font-size="11.2" font-weight="600" fill="#135426">measured: 11/11 unit tests · ~14 MiB idle · /health answers {"status":"ok"}</text>
+  <text x="402" y="535" font-size="11.2" fill="#2c5a3a">mem_limit 192m · cpus 0.5 · logs json-file 10 MB × 3 · restart unless-stopped</text>
+
+  <!-- certbot -->
+  <rect x="806" y="368" width="320" height="176" rx="9" fill="#f1eaff" stroke="#5b3fa8" stroke-width="1.6"/>
+  <text x="822" y="391" font-size="14" font-weight="700" fill="#3d2a75">certbot v5.12.1 — TLS renewal</text>
+  <text x="822" y="413" font-size="11.8" fill="#2f2350">ACME HTTP-01 webroot</text>
+  <text x="822" y="431" font-size="11.8" fill="#2f2350">/.well-known/acme-challenge/ → certbot-www</text>
+  <text x="822" y="453" font-size="11.8" fill="#2f2350">certbot renew every 12 h → letsencrypt volume</text>
+  <text x="822" y="471" font-size="11.8" fill="#2f2350">(mounted read-only into nginx)</text>
+  <text x="822" y="493" font-size="11.8" fill="#2f2350">nginx reloads every 6 h to pick up a renewed cert</text>
+  <text x="822" y="515" font-size="11.8" fill="#2f2350">first run: scripts/init-tls.sh — placeholder cert,</text>
+  <text x="822" y="533" font-size="11.8" fill="#2f2350">then the real Let's Encrypt certificate</text>
+
+  <!-- uptime kuma -->
+  <rect x="386" y="572" width="816" height="190" rx="9" fill="#e8f3fb" stroke="#1f6fa8" stroke-width="1.6"/>
+  <text x="402" y="596" font-size="14" font-weight="700" fill="#12466c">uptime-kuma 2.5.13-slim — self-hosted uptime monitor</text>
+  <text x="402" y="618" font-size="11.8" fill="#143a54">bound to 127.0.0.1:3001 only — never exposed; reached through an SSH tunnel: ssh -L 3001:127.0.0.1:3001 deploy@host</text>
+  <text x="402" y="638" font-size="11.8" fill="#143a54">monitor 1: HTTPS keyword "ok" on https://DOMAIN/health every 60 s, retries 2, certificate-expiry notification on</text>
+  <text x="402" y="658" font-size="11.8" fill="#143a54">alerts go to: an on-call email alias over SMTP (or a chat webhook) — configured in the Kuma UI, never in the repo</text>
+  <text x="402" y="678" font-size="11.8" fill="#143a54">off-box dead-man's switch: .github/workflows/uptime-watch.yml checks the same URL every 15 min from GitHub</text>
+  <text x="402" y="698" font-size="11.8" fill="#143a54">why self-hosted is not enough alone: if the instance dies, Kuma dies with it — the GitHub check covers that case</text>
+  <text x="402" y="722" font-size="11.2" font-weight="600" fill="#12466c">measured: 103.1 MiB idle · container healthcheck (Docker) · admin UI 302 on 127.0.0.1:3001</text>
+  <text x="402" y="742" font-size="11.2" fill="#2a5878">volume uptime-kuma-data (SQLite: monitors, notification settings) · mem_limit 256m</text>
+
+  <!-- nginx -> api arrow -->
+  <line x1="520" y1="338" x2="520" y2="366" stroke="#1e7b3c" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+  <text x="530" y="358" font-size="11" font-weight="600" fill="#135426">proxy_pass http://gole_api:8080</text>
+
+  <!-- nginx <-> certbot volumes -->
+  <line x1="930" y1="338" x2="930" y2="366" stroke="#5b3fa8" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <text x="940" y="358" font-size="11" font-weight="600" fill="#3d2a75">letsencrypt (ro) · certbot-www</text>
+
+  <!-- uptime-kuma probe nginx arrow -->
+  <line x1="1152" y1="572" x2="1152" y2="340" stroke="#1f6fa8" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <text x="1164" y="470" font-size="11" font-weight="600" fill="#12466c" transform="rotate(-90 1164 470)" text-anchor="middle">probe /health every 60 s</text>
+
+  <!-- ===================== clients / operator ===================== -->
+  <rect x="26" y="150" width="270" height="96" rx="9" fill="#ffffff" stroke="#2b3a4f" stroke-width="1.6"/>
+  <text x="42" y="174" font-size="14" font-weight="700" fill="#16202b">Developer / forum user</text>
+  <text x="42" y="196" font-size="11.8" fill="#33414f">browser, curl or a script</text>
+  <text x="42" y="215" font-size="11.8" fill="#33414f">HTTPS :443 — no sign-up, no key</text>
+  <text x="42" y="234" font-size="11.2" fill="#5a6878">30 requests/min per IP, burst 20</text>
+
+  <line x1="296" y1="198" x2="384" y2="230" stroke="#2b3a4f" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="300" y="188" font-size="11" font-weight="600" fill="#16202b">HTTPS</text>
+
+  <rect x="26" y="676" width="270" height="112" rx="9" fill="#ffffff" stroke="#2b3a4f" stroke-width="1.6"/>
+  <text x="42" y="700" font-size="14" font-weight="700" fill="#16202b">Operator (admin)</text>
+  <text x="42" y="721" font-size="11.6" fill="#33414f">SSH key-only, from the admin IP/32</text>
+  <text x="42" y="739" font-size="11.6" fill="#33414f">user deploy → scripts/deploy.sh | rollback.sh</text>
+  <text x="42" y="757" font-size="11.6" fill="#33414f">ssh -L 3001:127.0.0.1:3001 deploy@host</text>
+  <text x="42" y="775" font-size="11.2" fill="#5a6878">→ Uptime Kuma UI on localhost:3001</text>
+
+  <line x1="296" y1="716" x2="346" y2="716" stroke="#2b3a4f" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="298" y="708" font-size="10.5" font-weight="600" fill="#16202b">SSH :22</text>
+
+  <!-- ===================== right column ===================== -->
+  <rect x="1272" y="190" width="384" height="88" rx="9" fill="#f1eaff" stroke="#5b3fa8" stroke-width="1.6"/>
+  <text x="1288" y="214" font-size="14" font-weight="700" fill="#3d2a75">Let's Encrypt (ACME)</text>
+  <text x="1288" y="236" font-size="11.8" fill="#2f2350">HTTP-01 challenge on port 80 → certificate for DOMAIN</text>
+  <text x="1288" y="255" font-size="11.8" fill="#2f2350">free · 90-day certificate · renewed automatically</text>
+
+  <path d="M 1040 544 L 1040 554 L 1240 554 L 1240 246 L 1270 246" fill="none" stroke="#5b3fa8" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text x="908" y="568" font-size="10.5" font-weight="600" fill="#3d2a75">ACME HTTP-01 webroot</text>
+
+  <rect x="1272" y="296" width="384" height="220" rx="9" fill="#ffffff" stroke="#6b7785" stroke-width="1.4"/>
+  <text x="1288" y="320" font-size="14" font-weight="700" fill="#16202b">Monthly cost — estimate, ₹ (cap ₹3,000)</text>
+  <text x="1288" y="342" font-size="11.6" fill="#33414f">EC2 t4g.small, 730 h ................. ₹755</text>
+  <text x="1288" y="360" font-size="11.6" fill="#33414f">EBS gp3 20 GB .......................... ₹168</text>
+  <text x="1288" y="378" font-size="11.6" fill="#33414f">EBS snapshot 20 GB (assumed) ... ₹92</text>
+  <text x="1288" y="396" font-size="11.6" fill="#33414f">Public IPv4, 1 address ................ ₹337</text>
+  <text x="1288" y="414" font-size="11.6" fill="#33414f">Data transfer, 20 GB (100 free) ... ₹0</text>
+  <text x="1288" y="432" font-size="11.6" fill="#33414f">.in domain, $7.83/year ................ ₹60</text>
+  <text x="1288" y="450" font-size="11.6" fill="#33414f">GST 18% on AWS lines (assumed) .. ₹243</text>
+  <line x1="1288" y1="460" x2="1640" y2="460" stroke="#c9d1da" stroke-width="1"/>
+  <text x="1288" y="481" font-size="13" font-weight="700" fill="#16202b">Total ≈ ₹1,656 / month · headroom ₹1,344 (44.8%)</text>
+  <text x="1288" y="501" font-size="10.8" fill="#5a6878">list prices 20 Dec 2026 · 1 USD = ₹92.31 (ECB, 18 Dec) · docs/cost.md</text>
+
+  <rect x="1272" y="560" width="384" height="100" rx="9" fill="#e8f3fb" stroke="#1f6fa8" stroke-width="1.6"/>
+  <text x="1288" y="584" font-size="14" font-weight="700" fill="#12466c">Where alerts go</text>
+  <text x="1288" y="606" font-size="11.8" fill="#143a54">on-call email alias via SMTP (or chat webhook)</text>
+  <text x="1288" y="625" font-size="11.8" fill="#143a54">+ GitHub Actions failure email if the whole box is down</text>
+  <text x="1288" y="644" font-size="11.2" fill="#2a5878">credentials live in the Uptime Kuma UI, not in git</text>
+
+  <line x1="1204" y1="650" x2="1270" y2="620" stroke="#1f6fa8" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <text x="1206" y="640" font-size="10.5" font-weight="600" fill="#12466c">alerts</text>
+
+  <!-- ===================== CI/CD band ===================== -->
+  <rect x="26" y="812" width="1630" height="222" rx="12" fill="#ffffff" stroke="#2b3a4f" stroke-width="1.6"/>
+  <text x="44" y="838" font-size="14.5" font-weight="700" fill="#16202b">GitHub Actions — .github/workflows/ci-cd.yml · least privilege: contents: read (workflow), packages: write (build job only)</text>
+
+  <!-- test -->
+  <rect x="44" y="852" width="470" height="166" rx="9" fill="#f2f7ff" stroke="#1f5fb0" stroke-width="1.5"/>
+  <text x="60" y="875" font-size="13.5" font-weight="700" fill="#153e78">1 · test — every push and PR</text>
+  <text x="60" y="897" font-size="11.5" fill="#1c2f4a">api unit tests: 11/11 (real gole-core 1.0.0, node:test)</text>
+  <text x="60" y="915" font-size="11.5" fill="#1c2f4a">docker compose config -q (dev + prod) · nginx -t (dev + prod)</text>
+  <text x="60" y="933" font-size="11.5" fill="#1c2f4a">dev stack up → rate-limit test through nginx → down</text>
+  <text x="60" y="951" font-size="11.5" fill="#1c2f4a">prod compose smoke test with a placeholder certificate</text>
+  <text x="60" y="969" font-size="11.5" fill="#1c2f4a">rollback drill: deploy.sh + rollback.sh vs local registry</text>
+  <text x="60" y="993" font-size="11.2" font-weight="600" fill="#153e78">measured: 21 × 200 → 19 × 429 · rollback 7 s · auto-rollback 26 s</text>
+
+  <line x1="514" y1="935" x2="552" y2="935" stroke="#2b3a4f" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- build -->
+  <rect x="556" y="852" width="330" height="166" rx="9" fill="#f2f7ff" stroke="#1f5fb0" stroke-width="1.5"/>
+  <text x="572" y="875" font-size="13.5" font-weight="700" fill="#153e78">2 · build — main only</text>
+  <text x="572" y="897" font-size="11.5" fill="#1c2f4a">docker buildx → ghcr.io/xyushman/</text>
+  <text x="572" y="915" font-size="11.5" fill="#1c2f4a">gole-converter-api:sha-&lt;7&gt;</text>
+  <text x="572" y="937" font-size="11.5" fill="#1c2f4a">GITHUB_TOKEN, packages: write</text>
+  <text x="572" y="955" font-size="11.5" fill="#1c2f4a">no AWS credentials · no registry</text>
+  <text x="572" y="973" font-size="11.5" fill="#1c2f4a">password stored in the repo</text>
+  <text x="572" y="995" font-size="11.2" fill="#41546c">tag = sha-&lt;7&gt; — immutable, used by rollback</text>
+
+  <line x1="886" y1="935" x2="924" y2="935" stroke="#2b3a4f" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- ghcr -->
+  <rect x="928" y="852" width="250" height="166" rx="9" fill="#f0f2f5" stroke="#6b7785" stroke-width="1.5"/>
+  <text x="944" y="875" font-size="13.5" font-weight="700" fill="#16202b">GHCR</text>
+  <text x="944" y="897" font-size="11.5" fill="#33414f">ghcr.io/xyushman/</text>
+  <text x="944" y="915" font-size="11.5" fill="#33414f">gole-converter-api</text>
+  <text x="944" y="933" font-size="11.5" fill="#33414f">:sha-&lt;7&gt; (public package)</text>
+  <text x="944" y="957" font-size="11.2" fill="#5a6878">the server pulls the image</text>
+  <text x="944" y="975" font-size="11.2" fill="#5a6878">by tag; no registry login</text>
+  <text x="944" y="993" font-size="11.2" fill="#5a6878">needed when public</text>
+
+  <line x1="1178" y1="935" x2="1216" y2="935" stroke="#2b3a4f" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- deploy -->
+  <rect x="1220" y="852" width="418" height="166" rx="9" fill="#e9f7ed" stroke="#1e7b3c" stroke-width="1.5"/>
+  <text x="1236" y="875" font-size="13.5" font-weight="700" fill="#135426">3 · deploy — main, DEPLOY_ENABLED=true</text>
+  <text x="1236" y="897" font-size="11.5" fill="#173a22">SSH deploy@host (pinned host key) → scripts/deploy.sh sha-&lt;7&gt;</text>
+  <text x="1236" y="915" font-size="11.5" fill="#173a22">pull → remember .previous-tag → up -d api → health ≤ 90 s</text>
+  <text x="1236" y="933" font-size="11.5" fill="#173a22">smoke test over TLS: /health + one conversion</text>
+  <text x="1236" y="951" font-size="11.5" fill="#173a22">on failure: rollback.sh runs on the host automatically</text>
+  <text x="1236" y="969" font-size="11.5" fill="#173a22">manual rollback: scripts/rollback.sh [tag] — measured 7 s</text>
+  <text x="1236" y="993" font-size="11.2" font-weight="600" fill="#135426">secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_HOST_KEY</text>
+
+  <!-- deploy -> EC2 arrow (SSH) -->
+  <path d="M 1250 852 L 1250 814 L 1180 814 L 1180 798" fill="none" stroke="#1e7b3c" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+  <text x="1258" y="838" font-size="10.5" font-weight="600" fill="#135426">ssh deploy@host</text>
+
+  <!-- footer note -->
+  <text x="34" y="1044" font-size="10.5" fill="#6b7785">Solid arrows: request path and deploys. Dashed: ACME and shared volumes. Numbers marked "measured" were produced locally on 20 Dec 2026 (Docker Desktop 29.10.1, Node 22.14.0); AWS prices are list prices (calculated, docs/cost.md).</text>
+</svg>

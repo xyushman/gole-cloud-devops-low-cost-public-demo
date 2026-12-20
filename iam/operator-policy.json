@@ -1,0 +1,32 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadInstanceState",
+      "Effect": "Allow",
+      "Action": ["ec2:DescribeInstances", "ec2:DescribeInstanceStatus"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "RebootThisInstanceOnly",
+      "Effect": "Allow",
+      "Action": ["ec2:RebootInstances"],
+      "Resource": "arn:aws:ec2:ap-south-1:ACCOUNT_ID:instance/INSTANCE_ID"
+    },
+    {
+      "Sid": "ShellThisInstanceOnlyWithoutSsh",
+      "Effect": "Allow",
+      "Action": ["ssm:StartSession"],
+      "Resource": [
+        "arn:aws:ec2:ap-south-1:ACCOUNT_ID:instance/INSTANCE_ID",
+        "arn:aws:ssm:ap-south-1:ACCOUNT_ID:document/SSM-SessionManagerRunShell"
+      ]
+    },
+    {
+      "Sid": "EndOwnSessions",
+      "Effect": "Allow",
+      "Action": ["ssm:TerminateSession", "ssm:ResumeSession"],
+      "Resource": "arn:aws:ssm:ap-south-1:ACCOUNT_ID:session/*"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-12-20T17:10:59.549Z",
+  "currency": {
+    "usdToInr": 92.31,
+    "fxDate": "2026-12-18",
+    "fxSource": "https://api.frankfurter.app/latest?from=USD&to=INR"
+  },
+  "assumptions": {
+    "hoursPerMonth": 730,
+    "instanceType": "t4g.small",
+    "ebsGb": 20,
+    "snapshotGb": 20,
+    "dataTransferGb": 20,
+    "publicIpv4Count": 1,
+    "domainCount": 1,
+    "gstRate": 0.18,
+    "capInr": 3000
+  },
+  "lines": [
+    {
+      "name": "EC2 compute — t4g.small (2 vCPU, 2 GiB), Asia Pacific (Mumbai), on-demand Linux",
+      "group": "aws",
+      "basis": "calculated: $0.0112/h × 730 h (hours assumed)",
+      "type": "calculated",
+      "usd": 8.18,
+      "inr": 754.73
+    },
+    {
+      "name": "EBS storage — gp3 root volume, 20 GB",
+      "group": "aws",
+      "basis": "calculated: $0.0912/GB-month × 20 GB (size assumed)",
+      "type": "calculated",
+      "usd": 1.82,
+      "inr": 168.37
+    },
+    {
+      "name": "Backups — EBS snapshot, 20 GB",
+      "group": "aws",
+      "basis": "calculated: $0.05/GB-month × 20 GB (one full snapshot assumed, upper bound)",
+      "type": "calculated",
+      "usd": 1,
+      "inr": 92.31
+    },
+    {
+      "name": "Public IPv4 — 1 in-use address",
+      "group": "aws",
+      "basis": "calculated: $0.005/h × 730 h",
+      "type": "calculated",
+      "usd": 3.65,
+      "inr": 336.93
+    },
+    {
+      "name": "Data transfer out — 20 GB/month",
+      "group": "aws",
+      "basis": "calculated: first 100 GB/month free (global), then $0.1093/GB; 20 GB assumed",
+      "type": "calculated",
+      "usd": 0,
+      "inr": 0
+    },
+    {
+      "name": "Domain — .in, 1 year at Porkbun ($7.83/year)",
+      "group": "other",
+      "basis": "calculated: $7.83/year ÷ 12 (one domain assumed; DNS on the registrar's free nameservers)",
+      "type": "calculated",
+      "usd": 0.65,
+      "inr": 60.23
+    }
+  ],
+  "totals": {
+    "awsUsd": 14.65,
+    "otherUsd": 0.65,
+    "subtotalUsd": 15.3,
+    "gstUsd": 2.64,
+    "totalUsd": 17.94,
+    "subtotalInr": 1412.34,
+    "gstInr": 243.42,
+    "totalInr": 1655.76,
+    "capInr": 3000,
+    "headroomInr": 1344,
+    "headroomPct": 44.8
+  },
+  "sensitivities": {
+    "dataTransfer150GbTotalInr": 2160.24,
+    "t4gMicroInsteadTotalInr": 1210.48,
+    "t4gMicroSavingUsdPerMonth": 4.09
+  },
+  "sources": {
+    "ec2": {
+      "url": "https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/Asia%20Pacific%20(Mumbai)/Linux/index.json",
+      "publication": "2026-12-19T00:55:51Z"
+    },
+    "ebs": {
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/ap-south-1/index.json",
+      "publication": "2026-12-19T00:55:51Z"
+    },
+    "vpc": {
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/ap-south-1/index.json",
+      "publication": "2026-12-14T17:14:13Z"
+    },
+    "dataTransfer": {
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/ap-south-1/index.json",
+      "publication": "2026-12-16T20:12:15Z"
+    },
+    "domain": {
+      "url": "https://api.porkbun.com/api/json/v3/pricing/get",
+      "note": "public pricing endpoint, POST {}"
+    },
+    "fx": {
+      "url": "https://api.frankfurter.app/latest?from=USD&to=INR",
+      "provider": "Frankfurter (ECB reference rates)",
+      "date": "2026-12-18"
+    }
+  }
+}

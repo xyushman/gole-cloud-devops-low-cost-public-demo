@@ -1,0 +1,111 @@
+# Production stack for one EC2 Ubuntu instance.
+#
+#   cp .env.example .env   # fill in DOMAIN, LETSENCRYPT_EMAIL, IMAGE_TAG
+#   ./scripts/setup-ec2.sh # once: docker, user, firewall, hardening
+#   docker compose up -d   # nginx (80/443, TLS), api, certbot, uptime-kuma (127.0.0.1:3001)
+#
+# Only nginx and uptime-kuma publish ports, and uptime-kuma only on loopback:
+# reach it through an SSH tunnel (ssh -L 3001:127.0.0.1:3001 deploy@host).
+# The api container is never published on the host; nginx reaches it by name.
+
+name: gole-api
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  api:
+    image: ghcr.io/xyushman/gole-converter-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+    expose:
+      - "8080"
+    mem_limit: 192m
+    cpus: 0.5
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+  nginx:
+    image: nginx:1.31.11-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      # Official nginx image behaviour: every *.template in /etc/nginx/templates
+      # is rendered with envsubst (only defined env vars) into conf.d/ at start.
+      - ./nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - certbot-www:/var/www/certbot:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - nginx-logs:/var/log/nginx
+    mem_limit: 64m
+    security_opt: ["no-new-privileges:true"]
+    logging: *default-logging
+    # Reload every 6 hours so a renewed certificate is picked up without a
+    # restart. Same pattern as the nginx-certbot compose boilerplate.
+    # The image entrypoint only runs /docker-entrypoint.d/*.sh when the
+    # command starts with `nginx`, so the template rendering is called here
+    # explicitly; then the reload loop and nginx itself.
+    command:
+      - /bin/sh
+      - -c
+      - |
+        /docker-entrypoint.d/20-envsubst-on-templates.sh
+        while :; do sleep 6h & wait $${!}; nginx -s reload; done &
+        exec nginx -g 'daemon off;'
+    healthcheck:
+      # nginx:alpine ships curl. Loopback TLS check, certificate not verified
+      # here (the real check is the external monitor on the public URL).
+      test: ["CMD", "curl", "-fsSk", "https://127.0.0.1/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  certbot:
+    image: certbot/certbot:v5.12.1
+    restart: unless-stopped
+    volumes:
+      - certbot-www:/var/www/certbot
+      - letsencrypt:/etc/letsencrypt
+    mem_limit: 128m
+    security_opt: ["no-new-privileges:true"]
+    logging: *default-logging
+    entrypoint: ["/bin/sh", "-c"]
+    # Renew twice a day; certbot does nothing until a certificate is within 30
+    # days of expiry. First issuance is done once by scripts/init-tls.sh.
+    command: ["trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13-slim
+    restart: unless-stopped
+    ports:
+      # Loopback only: the admin UI is never exposed to the internet.
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - uptime-kuma-data:/app/data
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    logging: *default-logging
+
+volumes:
+  certbot-www:
+  letsencrypt:
+  nginx-logs:
+  uptime-kuma-data:
